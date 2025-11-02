@@ -1,0 +1,95 @@
+#include <stdio.h>
+#include <ctype.h>
+#include <string.h>
+#include <math.h>
+
+#define SIZE 100
+
+char stack[SIZE];
+int top = -1;
+
+void push(char c) { stack[++top] = c; }
+char pop() { return stack[top--]; }
+
+int precedence(char c) {
+    if (c == '^') return 3;
+    if (c == '*' || c == '/') return 2;
+    if (c == '+' || c == '-') return 1;
+    return -1;
+}
+
+void infixToPostfix(char infix[], char postfix[]) {
+    int i, k = 0;
+    for (i = 0; i < strlen(infix); i++) {
+        char c = infix[i];
+        if (isalnum(c))
+            postfix[k++] = c;
+        else if (c == '(')
+            push(c);
+        else if (c == ')') {
+            while (top != -1 && stack[top] != '(')
+                postfix[k++] = pop();
+            pop(); // remove '('
+        } else {
+            while (top != -1 && precedence(stack[top]) >= precedence(c))
+                postfix[k++] = pop();
+            push(c);
+        }
+    }
+    while (top != -1)
+        postfix[k++] = pop();
+    postfix[k] = '\0';
+}
+
+int evaluatePostfix(char postfix[], int values[26]) {
+    int stack2[SIZE], top2 = -1;
+
+    for (int i = 0; i < strlen(postfix); i++) {
+        char c = postfix[i];
+        if (isalpha(c)) {
+            stack2[++top2] = values[c - 'A']; 
+        } else if (isdigit(c)) {
+            stack2[++top2] = c - '0';       
+        } else {
+            int b = stack2[top2--];
+            int a = stack2[top2--];
+            switch (c) {
+                case '+': stack2[++top2] = a + b; break;
+                case '-': stack2[++top2] = a - b; break;
+                case '*': stack2[++top2] = a * b; break;
+                case '/': stack2[++top2] = a / b; break;
+                case '^': stack2[++top2] = pow(a, b); break;
+            }
+        }
+    }
+    return stack2[top2];
+}
+
+int main() {
+    char infix[SIZE], postfix[SIZE];
+    int values[26] = {0};
+    int used[26] = {0};
+
+    printf("Enter infix expression: ");
+    scanf("%s", infix);
+
+    infixToPostfix(infix, postfix);
+    printf("Postfix expression: %s\n", postfix);
+
+    for (int i = 0; i < strlen(postfix); i++) {
+        if (isalpha(postfix[i]))
+            used[postfix[i] - 'A'] = 1;
+    }
+
+    for (int i = 0; i < 26; i++) {
+        if (used[i]) {
+            printf("Enter value for %c: ", 'A' + i);
+            scanf("%d", &values[i]);
+        }
+    }
+
+    int result = evaluatePostfix(postfix, values);
+    printf("Evaluated result: %d\n", result);
+
+    return 0;
+}
